@@ -88,6 +88,8 @@ export default {
     filterDone: 'Done',
     filterCategory: 'Filter by category',
     allCategories: 'All categories',
+    statusLabel: 'Status',
+    categoryLabel: 'Category',
     completeAll: 'Mark all done',
     aiSummarize: 'AI progress summary',
     decomposeSuccess: 'Decomposed successfully',

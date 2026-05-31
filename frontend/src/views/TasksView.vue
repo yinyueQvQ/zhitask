@@ -169,10 +169,55 @@ async function onFileSelected(e: Event) {
 async function submitForm() {
   await taskStore.createTask(form.value)
   showForm.value = false
-  form.value = { title: '', description: '', priority: 'MEDIUM', status: 'TODO' }
+  form.value = {
+    title: '',
+    description: '',
+    priority: 'MEDIUM',
+    status: 'TODO',
+    categoryId: undefined,
+    attachmentFileId: undefined,
+  }
   pendingFile.value = null
   uploadHint.value = ''
   await loadParents()
+}
+
+async function refreshSubtasksIfNeeded() {
+  if (viewMode.value === 'subtasks' && activeParent.value) {
+    const detail = await taskStore.fetchTaskDetail(activeParent.value.id)
+    activeParent.value = detail
+    subtasks.value = detail.subtasks ?? []
+  } else if (viewMode.value === 'parents') {
+    await loadParents()
+  }
+}
+
+async function patchTask(task: Task, patch: { status?: string; categoryId?: number | null }) {
+  try {
+    await taskStore.updateTask(task.id, {
+      title: task.title,
+      description: task.description ?? '',
+      priority: task.priority,
+      status: patch.status ?? task.status,
+      categoryId: patch.categoryId !== undefined ? patch.categoryId ?? undefined : task.categoryId,
+    })
+    await refreshSubtasksIfNeeded()
+    toast.success(t('common.save'))
+  } catch (e: unknown) {
+    toast.error(e instanceof Error ? e.message : '保存失败')
+  }
+}
+
+async function changeStatus(task: Task, status: string) {
+  if (status === task.status) return
+  await patchTask(task, { status })
+}
+
+async function changeCategory(task: Task, raw: string) {
+  const categoryId = raw ? Number(raw) : null
+  const current = task.categoryId ?? null
+  if (categoryId === current) return
+  await patchTask(task, { categoryId })
 }
 
 async function downloadAttachment(fileId: string) {
@@ -198,13 +243,9 @@ async function suggestPriority(id: number) {
   priorityTip.value = await taskStore.aiPriority(id)
 }
 
-async function toggleDone(task: { id: number; status: string }) {
+async function toggleDone(task: Task) {
   const status = task.status === 'DONE' ? 'TODO' : 'DONE'
-  await taskStore.updateTask(task.id, { status } as never)
-  if (viewMode.value === 'subtasks' && activeParent.value) {
-    const detail = await taskStore.fetchTaskDetail(activeParent.value.id)
-    subtasks.value = detail.subtasks ?? []
-  }
+  await patchTask(task, { status })
 }
 
 async function deleteTask(task: Task) {
@@ -307,6 +348,11 @@ function onTaskDblClick(task: Task) {
         <option value="HIGH">{{ t('priority.HIGH') }}</option>
         <option value="URGENT">{{ t('priority.URGENT') }}</option>
       </select>
+      <select v-model="form.status">
+        <option value="TODO">{{ t('status.TODO') }}</option>
+        <option value="IN_PROGRESS">{{ t('status.IN_PROGRESS') }}</option>
+        <option value="DONE">{{ t('status.DONE') }}</option>
+      </select>
       <select v-model="form.categoryId">
         <option :value="undefined">{{ t('tasks.noCategory') }}</option>
         <option v-for="c in taskStore.categories" :key="c.id" :value="c.id">{{ c.name }}</option>
@@ -346,13 +392,31 @@ function onTaskDblClick(task: Task) {
         </div>
         <p v-if="task.description" class="desc">{{ task.description }}</p>
         <div class="task-foot">
+          <label class="inline-field" @click.stop>
+            <span>{{ t('tasks.statusLabel') }}</span>
+            <select class="inline-select" :value="task.status" @change="changeStatus(task, ($event.target as HTMLSelectElement).value)">
+              <option value="TODO">{{ t('status.TODO') }}</option>
+              <option value="IN_PROGRESS">{{ t('status.IN_PROGRESS') }}</option>
+              <option value="DONE">{{ t('status.DONE') }}</option>
+            </select>
+          </label>
+          <label class="inline-field" @click.stop>
+            <span>{{ t('tasks.categoryLabel') }}</span>
+            <select
+              class="inline-select"
+              :value="task.categoryId ?? ''"
+              @change="changeCategory(task, ($event.target as HTMLSelectElement).value)"
+            >
+              <option value="">{{ t('tasks.noCategory') }}</option>
+              <option v-for="c in taskStore.categories" :key="c.id" :value="c.id">{{ c.name }}</option>
+            </select>
+          </label>
           <span v-if="viewMode === 'parents' && task.subtaskCount" class="subtask-badge">
             {{ t('tasks.subtaskCount', { count: task.subtaskCount }) }}
           </span>
           <span v-if="viewMode === 'parents' && (task.subtaskCount || task.aiSuggested)" class="hint-text">
             {{ t('tasks.doubleClickHint') }}
           </span>
-          <span v-if="task.categoryName">{{ task.categoryName }}</span>
           <span v-if="formatDueDate(task)">{{ t('tasks.dueDate', { date: formatDueDate(task) }) }}</span>
           <span v-if="isOverdue(task)" class="warn-tag">{{ t('tasks.overdueTag') }}</span>
           <span v-else-if="isDueSoon(task)" class="soon-tag">{{ t('tasks.dueSoonTag') }}</span>
@@ -516,6 +580,21 @@ function onTaskDblClick(task: Task) {
   align-items: center;
   font-size: 0.8rem;
   color: var(--muted);
+}
+
+.inline-field {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.inline-select {
+  padding: 0.15rem 0.35rem;
+  font-size: 0.75rem;
+  border-radius: 4px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: inherit;
 }
 
 .subtask-badge {

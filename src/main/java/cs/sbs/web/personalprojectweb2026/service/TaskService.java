@@ -96,9 +96,7 @@ public class TaskService {
         if (request.getParentId() != null) {
             task.setParentId(request.getParentId());
         }
-        if (request.getCategoryId() != null) {
-            task.setCategoryId(request.getCategoryId());
-        }
+        task.setCategoryId(request.getCategoryId());
         if (request.getStatus() != null) {
             task.setStatus(request.getStatus());
         }

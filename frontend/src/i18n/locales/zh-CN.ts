@@ -88,6 +88,8 @@ export default {
     filterDone: '已完成',
     filterCategory: '按分类筛选',
     allCategories: '全部分类',
+    statusLabel: '状态',
+    categoryLabel: '分类',
     completeAll: '全部标为完成',
     aiSummarize: 'AI 进度总结',
     decomposeSuccess: '拆解成功，已创建子任务',
