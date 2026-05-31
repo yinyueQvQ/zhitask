@@ -31,3 +31,9 @@ build/
 
 ### VS Code ###
 .vscode/
+
+### Project ###
+uploads/
+.env
+frontend/node_modules/
+frontend/dist/

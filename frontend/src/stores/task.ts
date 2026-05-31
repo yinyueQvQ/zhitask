@@ -1,0 +1,127 @@
+import { defineStore } from 'pinia'
+import { ref } from 'vue'
+import client, { type ApiResponse } from '@/api/client'
+
+export interface Task {
+  id: number
+  parentId?: number
+  categoryId?: number
+  categoryName?: string
+  title: string
+  description?: string
+  status: string
+  priority: string
+  dueDate?: string
+  aiSuggested?: boolean
+  attachmentFileId?: string
+  subtasks?: Task[]
+}
+
+export interface PageResult<T> {
+  content: T[]
+  totalElements: number
+  totalPages: number
+  page: number
+  size: number
+}
+
+export interface Category {
+  id: number
+  name: string
+  color?: string
+}
+
+export const useTaskStore = defineStore('task', () => {
+  const tasks = ref<Task[]>([])
+  const categories = ref<Category[]>([])
+  const stats = ref<Record<string, number>>({})
+  const loading = ref(false)
+
+  async function fetchTasks(params: Record<string, unknown> = {}) {
+    loading.value = true
+    try {
+      const { data } = await client.get<ApiResponse<PageResult<Task>>>('/tasks', { params })
+      tasks.value = data.data.content
+    } finally {
+      loading.value = false
+    }
+  }
+
+  async function fetchCategories() {
+    const { data } = await client.get<ApiResponse<Category[]>>('/categories')
+    categories.value = data.data
+  }
+
+  async function fetchStats() {
+    const { data } = await client.get<ApiResponse<Record<string, number>>>('/tasks/stats/overview')
+    stats.value = data.data
+  }
+
+  async function createTask(payload: Partial<Task>) {
+    await client.post('/tasks', payload)
+    await fetchTasks()
+    await fetchStats()
+  }
+
+  async function updateTask(id: number, payload: Partial<Task>) {
+    await client.put(`/tasks/${id}`, payload)
+    await fetchTasks()
+    await fetchStats()
+  }
+
+  async function deleteTask(id: number) {
+    await client.delete(`/tasks/${id}`)
+    await fetchTasks()
+    await fetchStats()
+  }
+
+  async function aiDecompose(requirement: string, categoryId?: number) {
+    const { data } = await client.post<ApiResponse<Task[]>>('/ai/decompose', { requirement, categoryId })
+    await fetchTasks()
+    await fetchStats()
+    return data.data
+  }
+
+  async function aiPriority(taskId: number) {
+    const { data } = await client.get<ApiResponse<string>>(`/ai/priority/${taskId}`)
+    return data.data
+  }
+
+  async function uploadFile(file: File) {
+    const form = new FormData()
+    form.append('file', file)
+    const { data } = await client.post<ApiResponse<{ fileId: string; originalFilename: string }>>(
+      '/files',
+      form,
+      { headers: { 'Content-Type': 'multipart/form-data' } }
+    )
+    return data.data
+  }
+
+  async function downloadFile(fileId: string, filename?: string) {
+    const res = await client.get(`/files/${fileId}`, { responseType: 'blob' })
+    const url = URL.createObjectURL(res.data)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = filename || 'attachment'
+    a.click()
+    URL.revokeObjectURL(url)
+  }
+
+  return {
+    tasks,
+    categories,
+    stats,
+    loading,
+    fetchTasks,
+    fetchCategories,
+    fetchStats,
+    createTask,
+    updateTask,
+    deleteTask,
+    aiDecompose,
+    aiPriority,
+    uploadFile,
+    downloadFile,
+  }
+})
