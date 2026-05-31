@@ -18,7 +18,7 @@
 
 | 项 | 链接 |
 |----|------|
-| 演示视频 | _待补充_ |
+| 演示视频 | https://www.bilibili.com/video/BV1QtVU6sENN/ |
 | 在线部署（前端） | _待补充_ |
 | 在线部署（后端 API） | _待补充_ |
 
@@ -188,7 +188,7 @@ personal-project-yinyueQvQ/
 | ER / 数据库设计 | `docs/DATABASE.md` | ✅ |
 | docker-compose | 根目录 | ✅ |
 | README | 根目录 `README.md` | ✅ |
-| 演示视频 | 见上方「在线访问」 | ⏳ 待补充 |
+| 演示视频 | [B 站：web期末作业](https://www.bilibili.com/video/BV1QtVU6sENN/) | ✅ |
 | 外网部署 | 见上方「在线访问」 | ⏳ 可选 |
 
 **截止日期：2026 年 06 月 14 日 24:00**（以 GitHub 最后一次 Push 为准）
