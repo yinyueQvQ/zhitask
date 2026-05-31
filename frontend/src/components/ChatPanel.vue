@@ -2,6 +2,7 @@
 import { ref, nextTick, watch } from 'vue'
 import { marked } from 'marked'
 import DOMPurify from 'dompurify'
+import { useI18n } from '@/i18n'
 
 const props = defineProps<{
   loading?: boolean
@@ -10,6 +11,7 @@ const props = defineProps<{
 const messages = defineModel<{ role: string; content: string }[]>('messages', { default: () => [] })
 const input = ref('')
 const listRef = ref<HTMLElement | null>(null)
+const { t } = useI18n()
 
 const emit = defineEmits<{
   send: [text: string]
@@ -45,7 +47,7 @@ function submit() {
         class="chat-bubble"
         :class="msg.role"
       >
-        <span class="role-label">{{ msg.role === 'user' ? '你' : 'AI 教练' }}</span>
+        <span class="role-label">{{ msg.role === 'user' ? t('chat.you') : t('chat.coach') }}</span>
         <div
           v-if="msg.role === 'assistant'"
           class="md-body"
@@ -61,11 +63,11 @@ function submit() {
       <textarea
         v-model="input"
         rows="2"
-        placeholder="询问生产力建议、复盘本周任务…"
+        :placeholder="t('chat.placeholder')"
         :disabled="loading"
       />
       <button type="submit" class="btn btn-primary" :disabled="loading || !input.trim()">
-        发送
+        {{ t('chat.send') }}
       </button>
     </form>
   </div>

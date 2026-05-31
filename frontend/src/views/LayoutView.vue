@@ -1,16 +1,20 @@
 <script setup lang="ts">
+import { computed } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
+import { useI18n } from '@/i18n'
+import LanguageSwitch from '@/components/LanguageSwitch.vue'
 
 const auth = useAuthStore()
 const router = useRouter()
 const route = useRoute()
+const { t } = useI18n()
 
-const nav = [
-  { path: '/dashboard', label: '概览', icon: '📊' },
-  { path: '/tasks', label: '任务', icon: '✅' },
-  { path: '/ai-coach', label: 'AI 教练', icon: '🤖' },
-]
+const nav = computed(() => [
+  { path: '/dashboard', label: t('nav.dashboard'), icon: '📊' },
+  { path: '/tasks', label: t('nav.tasks'), icon: '✅' },
+  { path: '/ai-coach', label: t('nav.aiCoach'), icon: '🤖' },
+])
 
 function logout() {
   auth.logout()
@@ -21,7 +25,10 @@ function logout() {
 <template>
   <div class="layout">
     <aside class="sidebar">
-      <div class="brand">智任务</div>
+      <div class="brand-row">
+        <div class="brand">{{ t('common.brand') }}</div>
+        <LanguageSwitch />
+      </div>
       <nav>
         <router-link
           v-for="item in nav"
@@ -35,7 +42,7 @@ function logout() {
       </nav>
       <div class="user-block">
         <span>{{ auth.user?.displayName }}</span>
-        <button class="btn btn-ghost" @click="logout">退出</button>
+        <button class="btn btn-ghost" @click="logout">{{ t('common.logout') }}</button>
       </div>
     </aside>
     <main class="main">
@@ -59,10 +66,17 @@ function logout() {
   padding: 1.25rem 0.75rem;
 }
 
+.brand-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0 0.5rem 1.25rem;
+}
+
 .brand {
   font-size: 1.25rem;
   font-weight: 700;
-  padding: 0 0.5rem 1.25rem;
   color: var(--primary);
 }
 
@@ -107,6 +121,9 @@ function logout() {
     flex-direction: row;
     flex-wrap: wrap;
     align-items: center;
+  }
+  .brand-row {
+    width: 100%;
   }
   .nav-item {
     display: inline-flex;

@@ -1,25 +1,27 @@
 <script setup lang="ts">
-import { onMounted } from 'vue'
+import { computed, onMounted } from 'vue'
 import { useTaskStore } from '@/stores/task'
+import { useI18n } from '@/i18n'
 
 const taskStore = useTaskStore()
+const { t, tStatus } = useI18n()
 
 onMounted(async () => {
   await Promise.all([taskStore.fetchStats(), taskStore.fetchTasks({ parentOnly: true, size: 5 })])
 })
 
-const statCards = [
-  { key: 'todo', label: '待办', color: '#6b7280' },
-  { key: 'inProgress', label: '进行中', color: '#3b82f6' },
-  { key: 'done', label: '已完成', color: '#10b981' },
-]
+const statCards = computed(() => [
+  { key: 'todo', label: t('dashboard.todo'), color: '#6b7280' },
+  { key: 'inProgress', label: t('dashboard.inProgress'), color: '#3b82f6' },
+  { key: 'done', label: t('dashboard.done'), color: '#10b981' },
+])
 </script>
 
 <template>
   <div class="dashboard">
     <header>
-      <h2>工作台</h2>
-      <p>多智能体协作任务系统 — 让 AI 帮你拆解与复盘</p>
+      <h2>{{ t('dashboard.title') }}</h2>
+      <p>{{ t('dashboard.subtitle') }}</p>
     </header>
     <div class="stats-grid">
       <div v-for="s in statCards" :key="s.key" class="stat-card card">
@@ -28,14 +30,16 @@ const statCards = [
       </div>
     </div>
     <section class="card recent">
-      <h3>最近父任务</h3>
+      <h3>{{ t('dashboard.recentTasks') }}</h3>
       <ul v-if="taskStore.tasks.length">
-        <li v-for="t in taskStore.tasks" :key="t.id">
-          <strong>{{ t.title }}</strong>
-          <span class="badge" :class="'badge-' + t.status.toLowerCase().replace('_', '-')">{{ t.status }}</span>
+        <li v-for="task in taskStore.tasks" :key="task.id">
+          <strong>{{ task.title }}</strong>
+          <span class="badge" :class="'badge-' + task.status.toLowerCase().replace('_', '-')">
+            {{ tStatus(task.status) }}
+          </span>
         </li>
       </ul>
-      <p v-else class="empty">暂无任务，前往「任务」页创建或使用 AI 拆解</p>
+      <p v-else class="empty">{{ t('dashboard.empty') }}</p>
     </section>
   </div>
 </template>

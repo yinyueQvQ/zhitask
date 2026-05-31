@@ -48,13 +48,45 @@ docker compose up --build
 
 ## 配置真实 LLM
 
-复制 `.env.example` 为环境变量或写入 `application.yml`：
+### Mock 是什么？
 
-```yaml
-app.ai.mock-enabled: false
-spring.ai.openai.api-key: sk-你的密钥
-spring.ai.openai.base-url: https://api.deepseek.com  # 或其他兼容端点
+**Mock = 模拟模式**：不调用外部大模型，后端返回**写死在代码里的假回复**，用来：
+- 本地开发、答辩演示
+- 没有 API Key 也能跑通全流程
+- **不花钱**
+
+所以你看到的优先级建议每条都一样，是因为 Mock 里以前只有一句固定模板（现已改成会根据任务标题略作变化，但仍不是真 AI）。
+
+### 接入真实 API（DeepSeek 推荐）
+
+1. 注册 [DeepSeek 开放平台](https://platform.deepseek.com)，创建 API Key  
+2. 复制配置：
+
+```powershell
+copy .env.example .env
+# 编辑 .env，填入 OPENAI_API_KEY=sk-你的密钥，确认 AI_MOCK_ENABLED=false
 ```
+
+3. 用脚本启动（自动读 `.env`）：
+
+```powershell
+.\run-with-ai.ps1
+```
+
+或手动设环境变量：
+
+```powershell
+$env:AI_MOCK_ENABLED = "false"
+$env:OPENAI_API_KEY = "sk-你的密钥"
+$env:OPENAI_BASE_URL = "https://api.deepseek.com"
+$env:OPENAI_MODEL = "deepseek-chat"
+$env:JAVA_HOME = "C:\Program Files\Java\jdk-21"
+.\mvnw.cmd spring-boot:run
+```
+
+4. **重启后端**后，再点「优先级建议 / 一键拆解 / AI 教练」，回复会来自真实模型。
+
+> Key 调用失败时会自动降级回 Mock，并在后端日志里打印 `LLM call failed, fallback to mock`。
 
 ## 提交作业清单对照
 

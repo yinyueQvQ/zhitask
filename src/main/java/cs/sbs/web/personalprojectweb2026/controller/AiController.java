@@ -12,6 +12,8 @@ import cs.sbs.web.personalprojectweb2026.service.ChatService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.MediaType;
+import org.springframework.security.core.context.SecurityContext;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
@@ -52,8 +54,10 @@ public class AiController {
     @PostMapping(value = "/chat/stream", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
     public SseEmitter streamChat(@Valid @RequestBody AiChatRequest request) {
         Long userId = SecurityUtils.currentUserId();
+        SecurityContext securityContext = SecurityContextHolder.getContext();
         SseEmitter emitter = new SseEmitter(120_000L);
         sseExecutor.execute(() -> {
+            SecurityContextHolder.setContext(securityContext);
             try {
                 chatService.streamChat(userId, request).subscribe(
                         chunk -> {
@@ -63,10 +67,17 @@ public class AiController {
                                 emitter.completeWithError(e);
                             }
                         },
-                        emitter::completeWithError,
-                        emitter::complete
+                        err -> {
+                            SecurityContextHolder.clearContext();
+                            emitter.completeWithError(err);
+                        },
+                        () -> {
+                            emitter.complete();
+                            SecurityContextHolder.clearContext();
+                        }
                 );
             } catch (Exception e) {
+                SecurityContextHolder.clearContext();
                 emitter.completeWithError(e);
             }
         });

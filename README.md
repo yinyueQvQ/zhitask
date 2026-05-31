@@ -1,4 +1,7 @@
 [![Review Assignment Due Date](https://classroom.github.com/assets/deadline-readme-button-22041afd0340ce965d47ae6ef1cefeee28c7c493a6346c4f15d667ab976d596c.svg)](https://classroom.github.com/a/wYRiuCZ1)
+
+> **本项目「智任务」的使用说明、功能介绍与启动方式** → 见 [`docs/PROJECT_README.md`](docs/PROJECT_README.md)
+
 # 2026春季 - Web 应用程序开发课程项目
 
 ## 项目目标

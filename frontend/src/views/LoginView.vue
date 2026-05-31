@@ -2,9 +2,12 @@
 import { ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
+import { useI18n } from '@/i18n'
+import LanguageSwitch from '@/components/LanguageSwitch.vue'
 
 const auth = useAuthStore()
 const router = useRouter()
+const { t } = useI18n()
 const isRegister = ref(false)
 const username = ref('demo')
 const email = ref('demo@zhirenwu.local')
@@ -23,7 +26,7 @@ async function submit() {
     }
     router.push('/dashboard')
   } catch (e: unknown) {
-    error.value = e instanceof Error ? e.message : '登录失败'
+    error.value = e instanceof Error ? e.message : t('common.loginFailed')
   } finally {
     loading.value = false
   }
@@ -32,27 +35,30 @@ async function submit() {
 
 <template>
   <div class="login-page">
+    <div class="login-lang">
+      <LanguageSwitch />
+    </div>
     <div class="login-card card">
-      <h1>智任务</h1>
-      <p class="subtitle">AI 驱动的多智能体协作任务系统</p>
+      <h1>{{ t('common.brand') }}</h1>
+      <p class="subtitle">{{ t('login.subtitle') }}</p>
       <form @submit.prevent="submit">
-        <label>用户名</label>
+        <label>{{ t('login.username') }}</label>
         <input v-model="username" required autocomplete="username" />
         <template v-if="isRegister">
-          <label>邮箱</label>
+          <label>{{ t('login.email') }}</label>
           <input v-model="email" type="email" required />
         </template>
-        <label>密码</label>
+        <label>{{ t('login.password') }}</label>
         <input v-model="password" type="password" required autocomplete="current-password" />
         <p v-if="error" class="error">{{ error }}</p>
         <button class="btn btn-primary full" type="submit" :disabled="loading">
-          {{ loading ? '处理中…' : isRegister ? '注册' : '登录' }}
+          {{ loading ? t('common.processing') : isRegister ? t('login.register') : t('login.login') }}
         </button>
       </form>
       <button class="link-btn" type="button" @click="isRegister = !isRegister">
-        {{ isRegister ? '已有账号？去登录' : '没有账号？注册' }}
+        {{ isRegister ? t('login.hasAccount') : t('login.noAccount') }}
       </button>
-      <p class="hint">演示账号：demo / demo123</p>
+      <p class="hint">{{ t('common.demoAccount') }}</p>
     </div>
   </div>
 </template>
@@ -65,6 +71,13 @@ async function submit() {
   justify-content: center;
   background: radial-gradient(ellipse at top, #1e3a5f 0%, var(--bg) 55%);
   padding: 1rem;
+  position: relative;
+}
+
+.login-lang {
+  position: absolute;
+  top: 1rem;
+  right: 1rem;
 }
 
 .login-card {

@@ -1,18 +1,31 @@
 <script setup lang="ts">
-import { ref, defineAsyncComponent } from 'vue'
+import { ref, defineAsyncComponent, computed, watch } from 'vue'
 import { useAuthStore } from '@/stores/auth'
+import { useI18n } from '@/i18n'
 
 const ChatPanel = defineAsyncComponent(() => import('@/components/ChatPanel.vue'))
 
 const auth = useAuthStore()
-const messages = ref<{ role: string; content: string }[]>([
-  {
-    role: 'assistant',
-    content: `你好 **${auth.user?.displayName}**！我是你的 AI 生产力教练。\n\n你可以问我：\n- 本周任务完成率如何？\n- 如何提升优先级管理？\n- 帮我复盘待办事项`,
-  },
-])
+const { t, locale } = useI18n()
+const messages = ref<{ role: string; content: string }[]>([])
 const loading = ref(false)
 const sessionId = ref<number | undefined>()
+
+const welcomeMessage = computed(() =>
+  t('aiCoach.welcome', { name: auth.user?.displayName ?? 'User' })
+)
+
+function initWelcome() {
+  messages.value = [{ role: 'assistant', content: welcomeMessage.value }]
+}
+
+initWelcome()
+
+watch(locale, () => {
+  if (messages.value.length === 1 && messages.value[0].role === 'assistant') {
+    messages.value[0].content = welcomeMessage.value
+  }
+})
 
 async function onSend(text: string) {
   messages.value.push({ role: 'user', content: text })
@@ -32,7 +45,7 @@ async function onSend(text: string) {
     })
 
     if (!res.ok || !res.body) {
-      throw new Error('流式连接失败')
+      throw new Error('stream failed')
     }
 
     const reader = res.body.getReader()
@@ -55,8 +68,7 @@ async function onSend(text: string) {
       }
     }
   } catch {
-    messages.value[assistantIdx].content =
-      '连接 AI 服务失败。请确认后端已启动；配置 `OPENAI_API_KEY` 并设置 `AI_MOCK_ENABLED=false` 可使用真实模型。'
+    messages.value[assistantIdx].content = t('aiCoach.streamFailed')
   } finally {
     loading.value = false
   }
@@ -66,15 +78,15 @@ async function onSend(text: string) {
 <template>
   <div class="coach-page">
     <header>
-      <h2>AI 生产力教练</h2>
-      <p>支持 SSE 流式输出 · Markdown 渲染</p>
+      <h2>{{ t('aiCoach.title') }}</h2>
+      <p>{{ t('aiCoach.subtitle') }}</p>
     </header>
     <Suspense>
       <template #default>
         <ChatPanel v-model:messages="messages" :loading="loading" @send="onSend" />
       </template>
       <template #fallback>
-        <div class="card loading-fallback">加载对话组件…</div>
+        <div class="card loading-fallback">{{ t('aiCoach.loadingChat') }}</div>
       </template>
     </Suspense>
   </div>
