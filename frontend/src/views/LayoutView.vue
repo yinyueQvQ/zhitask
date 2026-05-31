@@ -64,6 +64,9 @@ function logout() {
   display: flex;
   flex-direction: column;
   padding: 1.25rem 0.75rem;
+  flex-shrink: 0;
+  position: relative;
+  z-index: 10;
 }
 
 .brand-row {
@@ -88,6 +91,7 @@ function logout() {
   border-radius: 8px;
   color: var(--muted);
   margin-bottom: 0.25rem;
+  cursor: pointer;
 }
 
 .nav-item:hover,

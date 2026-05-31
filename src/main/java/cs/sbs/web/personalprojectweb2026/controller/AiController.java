@@ -41,6 +41,11 @@ public class AiController {
         return ApiResponse.ok(aiTaskService.suggestPriority(SecurityUtils.currentUserId(), taskId));
     }
 
+    @GetMapping("/weekly-report")
+    public ApiResponse<String> weeklyReport() {
+        return ApiResponse.ok("AI 周报已生成", chatService.generateWeeklyReport(SecurityUtils.currentUserId()));
+    }
+
     @GetMapping("/chat/sessions")
     public ApiResponse<List<ChatSession>> sessions() {
         return ApiResponse.ok(chatService.listSessions(SecurityUtils.currentUserId()));

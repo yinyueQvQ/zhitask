@@ -1,121 +1,205 @@
+# 智任务（ZhiTask）
+
+> 2026 春季 Web 应用程序开发 · 课程个人项目  
+> 作者：yinyueQvQ  
+> 主题：**多智能体协作任务系统（Agentic Task Manager）**
+
 [![Review Assignment Due Date](https://classroom.github.com/assets/deadline-readme-button-22041afd0340ce965d47ae6ef1cefeee28c7c493a6346c4f15d667ab976d596c.svg)](https://classroom.github.com/a/wYRiuCZ1)
 
-> **本项目「智任务」的使用说明、功能介绍与启动方式** → 见 [`docs/PROJECT_README.md`](docs/PROJECT_README.md)
+---
 
-# 2026春季 - Web 应用程序开发课程项目
+## 一句话介绍
 
-## 项目目标
-本项目旨在要求学生掌握 **SpringBoot 3.x** 与 **Vue3 / React / Next.js** 的全栈开发技能，并深度集成 **大语言模型 (LLM)**。学生需完成从需求分析、数据库设计、AI 提示词工程到云端自动化部署的完整生命周期。
+**智任务** 是一个带 AI 助手的个人任务管理 Web 应用：输入模糊需求（如「帮我策划下周团建」），AI 自动拆解为多条子任务；支持优先级建议、SSE 流式生产力教练对话，以及中英文界面切换。
 
 ---
 
-## 示例主题
+## 在线访问
 
-### 1. 智能知识库管理系统 (RAG-based Wiki)
-* **AI 核心：** 支持用户上传 PDF/Markdown，利用向量数据库（Chroma / PGVector）实现基于文档内容的 **RAG 问答**。
-* **功能：** 知识分级管理、语义搜索、AI 自动生成文档摘要。
+| 项 | 链接 |
+|----|------|
+| 演示视频 | _待补充_ |
+| 在线部署（前端） | _待补充_ |
+| 在线部署（后端 API） | _待补充_ |
 
-### 2. 多智能体协作任务系统 (Agentic Task Manager)
-* **AI 核心：** 用户输入模糊需求（如“帮我策划下周的团建”），AI 自动拆解为多个子任务并填充截止日期。
-* **功能：** 任务自动分类、优先级智能建议、基于周报的 AI 生产力分析。
-
-### 3. AI 驱动的代码评测与教学平台 (AI Tutor for Code)
-* **AI 核心：** 集成 LLM 对学生提交的代码进行实时 **Code Review**，指出逻辑错误并给出修复建议（不直接给出答案，而是引导式提问）。
-* **功能：** 在线编辑器、代码复杂度可视化、AI 自动生成单元测试用例。
-
-### 4. 智能多维财务顾问 (AI Financial Advisor)
-* **AI 核心：** AI 自动分类消费账单，基于历史数据预测下月支出，并提供个性化的省钱建议。
-* **功能：** 语音记账（语音转文字+结构化提取）、多表联动统计、财务健康度评分。
-
-### 5. AI 智能旅游规划专家 (AI Travel Planner)
-*   **AI 核心：** 用户输入“我想去大理玩三天，预算3000，喜欢安静，不喜欢爬山”，AI 自动生成分日期的**结构化行程单**。
-*   **Web 功能：**
-    *   **交互地图：** 前端集成高德/Leaflet地图，将 AI 生成的景点坐标可视化。
-    *   **预算追踪：** 自动计算行程预估开支，并与实际记账对比。
-    *   **协同编辑：** 支持多人共同编辑同一个旅行计划。
-*   **LLM 挑战：** 如何将 LLM 输出的非结构化文本解析为数据库可存储的 JSON 格式。
-
-### 6. 智能多语言面试教练 (AI Mock Interviewer)
-*   **AI 核心：** 用户上传简历和目标岗位，AI 模拟面试官通过**语音或文字**进行多轮追问。
-*   **Web 功能：**
-    *   **实时反馈：** 面试结束后，AI 生成详尽的评估报告（得分、回答亮点、改进建议）。
-    *   **音视频处理：** 前端调用录音 API，后端对接语音转文字（STT）再送入 LLM。
-    *   **历史趋势：** 记录多次模拟面试的得分曲线，分析进步情况。
-*   **LLM 挑战：** 角色扮演（System Prompt）的稳定性控制。
-
-### 7. AI 驱动的低代码 SQL 助手 (Natural Language to SQL)
-*   **AI 核心：** 用户输入中文需求（如“统计去年消费最高的三个用户”），AI 自动生成 SQL 语句并执行，返回结果。
-*   **Web 功能：**
-    *   **动态报表：** 根据 SQL 返回的数据，前端动态渲染成折线图、饼图（ECharts）。
-    *   **安全沙箱：** 后端需要严格校验 SQL 安全性，防止删库等注入攻击。
-    *   **Schema 管理：** 用户可以上传 Excel/创建表结构，AI 自动学习表元数据。
-*   **LLM 挑战：** 如何通过 Prompt 告知 LLM 数据库的 Schema 信息。
-
-### 8. 个人知识库“大脑” (Second Brain with RAG)
-*   **AI 核心：** 结合 **RAG (检索增强生成)** 技术。用户上传自己的笔记、论文或网页收藏，AI 只根据这些私有数据回答问题。
-*   **Web 功能：**
-    *   **向量化管理：** 后端集成 Vector Database (Chroma / PGVector)。
-    *   **来源溯源：** AI 回答问题时，在 Vue / React / Next.js 界面上高亮显示参考了哪篇文档的哪一段。
-    *   **多格式支持：** 支持 Markdown, PDF, Docx 的解析。
-*   **LLM 挑战：** 文本分段（Chunking）策略与向量检索的准确度优化。
-
-### 9. 智能健康与饮食管理系统 (AI Nutritionist)
-*   **AI 核心：** 用户拍摄食物照片（或描述饮食），AI 识别食物成分并估算热量，给出当日营养建议。
-*   **Web 功能：**
-    *   **拍照识物：** 对接多模态模型（GLM-4V / Kimi K2.5 / DeepSeek-V4）。
-    *   **健康档案：** 结合用户的身高、体重、运动量（SpringBoot 后端计算）生成个性化方案。
-    *   **社交打卡：** 类似朋友圈的饮食分享社区。
-*   **LLM 挑战：** 多模态（图片+文字）输入处理。
----
-
-## 核心技术要求
-
-### 1. 后端（Java / SpringBoot）
-* **核心框架：** SpringBoot 3.2+（推荐使用 **Spring AI** 框架对接 LLM，简化交互）。
-* **数据库：** PostgreSQL 16+，鼓励尝试使用 Vector Store（向量存储）。
-* **安全：** Spring Security + JWT 实现无状态鉴权。
-* **AI 集成：** 必须实现 **Prompt 模板管理**（不要硬编码提示词）。
-    * 必须处理 **流式输出 (SSE/WebSocket)**，提升 AI 响应的用户体验。
-
-### 2. 前端（Vue3 / React / Next.js + TypeScript）
-* **工程化：** Vite + Pinia + TypeScript。
-* **交互体验：** 必须包含一个 **类 ChatGPT 的对话组件**；使用 Markdown 渲染器展示 AI 返回的内容。
-* **性能优化：** 实现组件的异步加载，对 AI 请求进行 Loading 状态处理。
-
-### 3. 部署与 DevOps（加分项 🌟）
-* **前端部署：** 部署至 **Vercel** 或 **Netlify**（配置自动化构建流水线）。
-* **后端部署：** 部署至 **Render**、**Railway** 或 **Zeabur**，并配置环境变量管理 API Key。
-* **容器化：** 提供 `docker-compose.yml` 一键运行全栈环境。
+> 本地演示账号：**demo** / **demo123**
 
 ---
 
-## 评分标准（总分 100 + 额外加分 10）
+## 核心功能
 
-| 评分维度 | 分值 | 评分细则                                                                      |
-| :--- | :--- |:--------------------------------------------------------------------------|
-| **功能完整性** | 25 | 实现业务核心闭环，逻辑严密。                                                            |
-| **AI 深度集成** | 20 | **硬性指标：** 必须有 Prompt 设计、流式渲染、或 RAG 逻辑。                                    |
-| **架构与代码质量** | 20 | 符合 DDD 思想或清晰的分层架构，代码可读性高。                                                 |
-| **UI/UX 设计** | 10 | 界面美观，符合现代 Web 审美，响应式适配。                                                   |
-| **数据库设计** | 10 | ER 图规范，索引使用合理，表关联正确。                                                      |
-| **文档与演示** | 15 | README 详尽，包含系统架构图，录制演示视频。                                                 |
-| **额外加分 (Bonus)** | **+10** | **1. 成功部署到 Render/Vercel 等外网平台 (+5)** <br> **2. 使用 Vector DB 等进阶技术 (+5)** |
-
----
-
-## 提交物清单
-1.  **代码仓库：** GitHub 或 Gitee 链接（需有频繁的 Commit 记录）。
-2.  **系统架构图：** 展示前后端、数据库与 LLM 之间的交互流程。
-
-3.  **Prompt 报告：** 记录你为实现 AI 功能所设计的 Prompt 迭代过程。
-4.  **部署链接：** 若已部署，请在 README 显著位置提供访问 URL。
+| 功能 | 说明 |
+|------|------|
+| 用户认证 | JWT 注册 / 登录，数据按用户隔离 |
+| 任务管理 | CRUD、搜索、分类、附件上传下载 |
+| **AI 一键拆解** | 模糊需求 → 父任务 + 6～8 条子任务（JSON 结构化入库） |
+| **子任务详情** | 父任务列表 **双击** 进入，按优先级 URGENT→LOW 排序 |
+| **优先级建议** | 针对单条任务，AI 给出详细分析与行动建议 |
+| **AI 生产力教练** | ChatGPT 风格对话，SSE 流式 + Markdown 渲染 |
+| Prompt 模板管理 | 存于数据库 `prompt_templates`，支持 `{{变量}}` 渲染 |
+| 中英文切换 | 登录页 / 侧边栏「中 / EN」，偏好 localStorage 持久化 |
+| Docker Compose | 一键启动 PostgreSQL + 后端 + 前端 |
 
 ---
 
-## 截止日期
-**2026年06月14日 24:00**（以 GitHub 最后一次 Push 时间为准）
+## 技术栈
+
+| 层级 | 技术 |
+|------|------|
+| 后端 | Java 21 · Spring Boot 3.5 · Spring Security + JWT · JPA · Spring AI |
+| 前端 | Vue 3 · TypeScript · Vite · Pinia · Vue Router |
+| 数据库 | H2（开发）/ PostgreSQL 16（Docker / 生产） |
+| AI | DeepSeek（OpenAI 兼容 API）· Mock 降级模式 |
 
 ---
 
-### 注意：
-本项目可以利用 **Cursor** / **Claude** / **Trae** / **Codex** 等工具辅助写代码，但需要在文档里备注“AI 辅助开发的比例”。
+## 快速启动
+
+### 环境要求
+
+- JDK 21+
+- Node.js 20+
+- （可选）Docker Desktop
+
+### 1. 后端
+
+**真实 LLM（推荐，需配置 `.env`）：**
+
+```powershell
+cd D:\githubhomework\personal-project-yinyueQvQ
+copy .env.example .env    # 编辑 .env 填入 API Key
+.\run-with-ai.ps1
+```
+
+**Mock 模式（无需 API Key）：**
+
+```powershell
+$env:JAVA_HOME = 'C:\Program Files\Java\jdk-21'
+cd D:\githubhomework\personal-project-yinyueQvQ
+.\mvnw.cmd spring-boot:run
+```
+
+- API：http://localhost:8080
+- Swagger：http://localhost:8080/swagger-ui.html
+
+> Windows 若报 `此时不应有 Files\Java\jdk-21""==""`，先执行：  
+> `$env:JAVA_HOME = 'C:\Program Files\Java\jdk-21'`
+>
+> 若报 `Port 8080 was already in use`：  
+> `netstat -ano | findstr :8080` → `taskkill /PID <PID> /F`
+
+### 2. 前端（新开终端）
+
+```powershell
+cd D:\githubhomework\personal-project-yinyueQvQ\frontend
+npm install
+npm run dev
+```
+
+访问 http://localhost:5173 ，登录 `demo / demo123`。
+
+### 3. Docker 一键启动
+
+```powershell
+docker compose up --build
+```
+
+- 前端：http://localhost
+- 后端：http://localhost:8080
+
+---
+
+## 推荐演示流程
+
+1. 登录 `demo / demo123`
+2. **任务** → AI 智能拆解，输入：`帮我策划下周的团队团建活动，预算5000元` → **一键拆解**
+3. 自动进入子任务页，查看 6～8 条按优先级排序的子任务
+4. 返回父任务列表 → **双击** 父任务再次进入子任务
+5. 点 **优先级建议**，查看 AI 分析
+6. **AI 教练** → 问「我这周任务完成率怎么样？」，观察 SSE 流式输出
+7. 切换 **中 / EN** 语言
+
+---
+
+## 系统架构
+
+```mermaid
+flowchart LR
+    Browser[Vue3 前端] -->|REST + JWT| API[Spring Boot API]
+    Browser -->|SSE| AIStream[/api/ai/chat/stream]
+    API --> DB[(H2 / PostgreSQL)]
+    API --> Prompt[(prompt_templates)]
+    API --> LLM[DeepSeek / Mock]
+```
+
+详细架构与 API 说明 → [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)
+
+---
+
+## 项目文档
+
+| 文档 | 内容 |
+|------|------|
+| [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | 系统架构图、分层设计、核心 API |
+| [`docs/PROMPT_REPORT.md`](docs/PROMPT_REPORT.md) | Prompt 工程迭代报告（**提交物**） |
+| [`docs/DATABASE.md`](docs/DATABASE.md) | ER 图与表结构说明（**提交物**） |
+| [`docs/DEV_GUIDE.md`](docs/DEV_GUIDE.md) | 开发指南、Mock / 真实 LLM 配置 |
+| [`docs/COURSE_REQUIREMENTS.md`](docs/COURSE_REQUIREMENTS.md) | 课程作业要求与评分标准 |
+
+---
+
+## 目录结构
+
+```
+personal-project-yinyueQvQ/
+├── README.md                 ← 本文件（项目说明，GitHub 首页）
+├── run-with-ai.ps1           ← 读取 .env 启动后端
+├── docker-compose.yml
+├── src/main/java/.../        ← Spring Boot 后端
+├── frontend/                 ← Vue 3 前端
+└── docs/                     ← 架构 / Prompt / 数据库 / 课程要求
+```
+
+---
+
+## AI 辅助开发说明
+
+本项目使用 **Cursor** 辅助完成架构设计与核心代码实现，人工负责需求对齐、功能验收与测试。
+
+**AI 辅助比例：约 70% 代码生成 / 30% 人工审查与调整**
+
+---
+
+## 提交物对照
+
+| 提交物 | 位置 | 状态 |
+|--------|------|------|
+| 代码仓库 | 本 GitHub 仓库 | ✅ |
+| 系统架构图 | `docs/ARCHITECTURE.md` | ✅ |
+| Prompt 报告 | `docs/PROMPT_REPORT.md` | ✅ |
+| ER / 数据库设计 | `docs/DATABASE.md` | ✅ |
+| docker-compose | 根目录 | ✅ |
+| README | 根目录 `README.md` | ✅ |
+| 演示视频 | 见上方「在线访问」 | ⏳ 待补充 |
+| 外网部署 | 见上方「在线访问」 | ⏳ 可选 |
+
+**截止日期：2026 年 06 月 14 日 24:00**（以 GitHub 最后一次 Push 为准）
+
+---
+
+## 常见问题
+
+**Q：没有 API Key 能用吗？**  
+A：可以。Mock 模式（`AI_MOCK_ENABLED=true`）可演示完整流程；配置 Key 后使用 `run-with-ai.ps1` 切换真实模型。
+
+**Q：子任务在哪看？**  
+A：拆解后在父任务列表 **双击** 带「N 个子任务」标签的条目进入详情页。
+
+**Q：`.env` 会提交到 Git 吗？**  
+A：不会，已在 `.gitignore` 中忽略。请勿将 API Key 写入代码或提交记录。
+
+---
+
+## License
+
+课程个人项目，仅供学习使用。

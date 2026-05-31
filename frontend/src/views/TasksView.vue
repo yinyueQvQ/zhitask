@@ -6,6 +6,7 @@ import { useI18n } from '@/i18n'
 const taskStore = useTaskStore()
 const { t, tPriority, locale } = useI18n()
 const keyword = ref('')
+const statusFilter = ref('')
 const decomposeText = ref('')
 const decomposeLoading = ref(false)
 const priorityTip = ref('')
@@ -31,6 +32,13 @@ const displayTasks = computed(() =>
   viewMode.value === 'parents' ? taskStore.tasks : subtasks.value
 )
 
+const statusTabs = computed(() => [
+  { value: '', label: t('tasks.filterAll') },
+  { value: 'TODO', label: t('tasks.filterTodo') },
+  { value: 'IN_PROGRESS', label: t('tasks.filterInProgress') },
+  { value: 'DONE', label: t('tasks.filterDone') },
+])
+
 function resetDecomposeDefault() {
   decomposeText.value = t('tasks.decomposeDefault')
 }
@@ -47,7 +55,18 @@ async function loadParents() {
   viewMode.value = 'parents'
   activeParent.value = null
   subtasks.value = []
-  await taskStore.fetchTasks({ parentOnly: true, size: 50 })
+  await taskStore.fetchTasks({
+    parentOnly: true,
+    size: 50,
+    status: statusFilter.value || undefined,
+  })
+}
+
+async function setStatusFilter(status: string) {
+  statusFilter.value = status
+  if (viewMode.value === 'parents') {
+    await loadParents()
+  }
 }
 
 async function openSubtasks(task: Task) {
@@ -66,7 +85,11 @@ async function openSubtasks(task: Task) {
 
 async function search() {
   if (viewMode.value === 'subtasks') return
-  await taskStore.fetchTasks({ keyword: keyword.value || undefined, parentOnly: true })
+  await taskStore.fetchTasks({
+    keyword: keyword.value || undefined,
+    parentOnly: true,
+    status: statusFilter.value || undefined,
+  })
 }
 
 async function onFileSelected(e: Event) {
@@ -165,6 +188,19 @@ function onTaskDblClick(task: Task) {
       </div>
     </header>
 
+    <div v-if="viewMode === 'parents'" class="status-tabs">
+      <button
+        v-for="tab in statusTabs"
+        :key="tab.value"
+        class="btn btn-ghost sm tab-btn"
+        :class="{ active: statusFilter === tab.value }"
+        type="button"
+        @click="setStatusFilter(tab.value)"
+      >
+        {{ tab.label }}
+      </button>
+    </div>
+
     <section v-if="viewMode === 'parents'" class="card ai-box">
       <h3>{{ t('tasks.aiDecompose') }}</h3>
       <textarea v-model="decomposeText" rows="3" :placeholder="t('tasks.decomposePlaceholder')" />
@@ -256,6 +292,18 @@ function onTaskDblClick(task: Task) {
 </template>
 
 <style scoped>
+.status-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+}
+
+.tab-btn.active {
+  background: var(--primary);
+  color: #fff;
+}
+
 .page-header {
   display: flex;
   flex-wrap: wrap;

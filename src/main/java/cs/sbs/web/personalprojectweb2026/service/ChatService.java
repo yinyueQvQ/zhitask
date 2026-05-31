@@ -62,6 +62,16 @@ public class ChatService {
                 .doOnComplete(() -> saveMessage(session.getId(), "assistant", buffer.toString()));
     }
 
+    public String generateWeeklyReport(Long userId) {
+        PromptTemplate template = promptTemplateService.getActive(PromptType.PRODUCTIVITY_ANALYSIS);
+        String context = aiTaskService.buildProductivityContext(userId);
+        String userPrompt = promptTemplateService.renderUserPrompt(template, Map.of(
+                "stats", context,
+                "question", "请根据当前任务统计数据，生成本周生产力周报：包含完成率分析、三项亮点、三项风险、三条下周可执行建议。使用 Markdown 格式。"
+        ));
+        return llmService.complete(template.getSystemPrompt(), userPrompt);
+    }
+
     private ChatSession resolveSession(Long userId, Long sessionId, String firstMessage) {
         if (sessionId != null) {
             return verifySession(userId, sessionId);
