@@ -11,14 +11,28 @@ const chatStore = useChatStore()
 const { t, tStatus } = useI18n()
 const showReport = ref(false)
 
+const priorityOrder = ['URGENT', 'HIGH', 'MEDIUM', 'LOW'] as const
+const priorityColors: Record<string, string> = {
+  URGENT: '#ef4444',
+  HIGH: '#f59e0b',
+  MEDIUM: '#3b82f6',
+  LOW: '#6b7280',
+}
+
 onMounted(async () => {
-  await Promise.all([taskStore.fetchStats(), taskStore.fetchTasks({ parentOnly: true, size: 5 })])
+  await Promise.all([
+    taskStore.fetchStats(),
+    taskStore.fetchPriorityStats(),
+    taskStore.fetchTasks({ parentOnly: true, size: 5 }),
+  ])
 })
 
 const statCards = computed(() => [
   { key: 'todo', label: t('dashboard.todo'), color: '#6b7280' },
   { key: 'inProgress', label: t('dashboard.inProgress'), color: '#3b82f6' },
   { key: 'done', label: t('dashboard.done'), color: '#10b981' },
+  { key: 'overdue', label: t('dashboard.overdue'), color: '#ef4444' },
+  { key: 'dueSoon', label: t('dashboard.dueSoon'), color: '#f59e0b' },
 ])
 
 const totalTasks = computed(() => {
@@ -30,6 +44,18 @@ const completionRate = computed(() => {
   const total = totalTasks.value
   if (total === 0) return 0
   return Math.round(((taskStore.stats.done ?? 0) / total) * 100)
+})
+
+const priorityBars = computed(() => {
+  const ps = taskStore.priorityStats
+  const max = Math.max(1, ...priorityOrder.map((k) => ps[k] ?? 0))
+  return priorityOrder.map((key) => ({
+    key,
+    label: t(`priority.${key}`),
+    count: ps[key] ?? 0,
+    pct: ((ps[key] ?? 0) / max) * 100,
+    color: priorityColors[key],
+  }))
 })
 
 function renderMd(text: string) {
@@ -59,6 +85,19 @@ async function generateReport() {
         <span class="stat-label">{{ t('dashboard.completionRate') }}</span>
       </div>
     </div>
+
+    <section class="card chart-box">
+      <h3>{{ t('dashboard.priorityChart') }}</h3>
+      <div class="bars">
+        <div v-for="bar in priorityBars" :key="bar.key" class="bar-row">
+          <span class="bar-label">{{ bar.label }}</span>
+          <div class="bar-track">
+            <div class="bar-fill" :style="{ width: bar.pct + '%', background: bar.color }"></div>
+          </div>
+          <span class="bar-count">{{ bar.count }}</span>
+        </div>
+      </div>
+    </section>
 
     <section class="card ai-report-box">
       <div class="report-head">
@@ -100,7 +139,7 @@ header p {
 
 .stats-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
   gap: 1rem;
   margin-bottom: 1.5rem;
 }
@@ -115,13 +154,53 @@ header p {
 
 .stat-value {
   display: block;
-  font-size: 2rem;
+  font-size: 1.75rem;
   font-weight: 700;
 }
 
 .stat-label {
   color: var(--muted);
-  font-size: 0.9rem;
+  font-size: 0.85rem;
+}
+
+.chart-box {
+  margin-bottom: 1.5rem;
+}
+
+.chart-box h3 {
+  margin-bottom: 1rem;
+}
+
+.bar-row {
+  display: grid;
+  grid-template-columns: 56px 1fr 28px;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.5rem;
+}
+
+.bar-label {
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+.bar-track {
+  height: 10px;
+  background: var(--surface-hover);
+  border-radius: 5px;
+  overflow: hidden;
+}
+
+.bar-fill {
+  height: 100%;
+  border-radius: 5px;
+  transition: width 0.3s;
+}
+
+.bar-count {
+  font-size: 0.8rem;
+  text-align: right;
+  color: var(--muted);
 }
 
 .ai-report-box {

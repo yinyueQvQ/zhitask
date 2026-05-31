@@ -19,6 +19,7 @@ import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDate;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
@@ -146,11 +147,38 @@ public class TaskService {
     }
 
     public Map<String, Long> stats(Long userId) {
+        LocalDate today = LocalDate.now();
         return Map.of(
                 "todo", taskRepository.countByUserIdAndStatusAndDeletedFalse(userId, TaskStatus.TODO),
                 "inProgress", taskRepository.countByUserIdAndStatusAndDeletedFalse(userId, TaskStatus.IN_PROGRESS),
-                "done", taskRepository.countByUserIdAndStatusAndDeletedFalse(userId, TaskStatus.DONE)
+                "done", taskRepository.countByUserIdAndStatusAndDeletedFalse(userId, TaskStatus.DONE),
+                "overdue", taskRepository.countOverdue(userId, today, TaskStatus.DONE),
+                "dueSoon", taskRepository.countDueSoon(userId, today, today.plusDays(3), TaskStatus.DONE)
         );
+    }
+
+    public Map<String, Long> priorityStats(Long userId) {
+        return Map.of(
+                "URGENT", taskRepository.countByUserIdAndPriorityAndDeletedFalse(userId, TaskPriority.URGENT),
+                "HIGH", taskRepository.countByUserIdAndPriorityAndDeletedFalse(userId, TaskPriority.HIGH),
+                "MEDIUM", taskRepository.countByUserIdAndPriorityAndDeletedFalse(userId, TaskPriority.MEDIUM),
+                "LOW", taskRepository.countByUserIdAndPriorityAndDeletedFalse(userId, TaskPriority.LOW)
+        );
+    }
+
+    @Transactional
+    public int completeAllSubtasks(Long userId, Long parentId) {
+        findOwned(userId, parentId);
+        List<Task> subtasks = taskRepository.findByUserIdAndParentIdAndDeletedFalse(userId, parentId);
+        int count = 0;
+        for (Task sub : subtasks) {
+            if (sub.getStatus() != TaskStatus.DONE) {
+                sub.setStatus(TaskStatus.DONE);
+                taskRepository.save(sub);
+                count++;
+            }
+        }
+        return count;
     }
 
     private Task findOwned(Long userId, Long id) {

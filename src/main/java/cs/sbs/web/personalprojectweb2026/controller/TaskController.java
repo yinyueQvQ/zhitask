@@ -30,6 +30,17 @@ public class TaskController {
         return ApiResponse.ok(taskService.stats(SecurityUtils.currentUserId()));
     }
 
+    @GetMapping("/stats/priority")
+    public ApiResponse<Map<String, Long>> priorityStats() {
+        return ApiResponse.ok(taskService.priorityStats(SecurityUtils.currentUserId()));
+    }
+
+    @PostMapping("/parent/{parentId}/complete-all")
+    public ApiResponse<Integer> completeAllSubtasks(@PathVariable Long parentId) {
+        int count = taskService.completeAllSubtasks(SecurityUtils.currentUserId(), parentId);
+        return ApiResponse.ok("已标记 " + count + " 个子任务为完成", count);
+    }
+
     @GetMapping("/{id}")
     public ApiResponse<TaskResponse> get(@PathVariable Long id) {
         return ApiResponse.ok(taskService.getById(SecurityUtils.currentUserId(), id));

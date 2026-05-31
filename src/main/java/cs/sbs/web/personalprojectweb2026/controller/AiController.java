@@ -46,6 +46,12 @@ public class AiController {
         return ApiResponse.ok("AI 周报已生成", chatService.generateWeeklyReport(SecurityUtils.currentUserId()));
     }
 
+    @GetMapping("/summarize/{parentId}")
+    public ApiResponse<String> summarizeParent(@PathVariable Long parentId) {
+        return ApiResponse.ok("进度总结已生成",
+                aiTaskService.summarizeParent(SecurityUtils.currentUserId(), parentId));
+    }
+
     @GetMapping("/chat/sessions")
     public ApiResponse<List<ChatSession>> sessions() {
         return ApiResponse.ok(chatService.listSessions(SecurityUtils.currentUserId()));

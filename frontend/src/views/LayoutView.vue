@@ -14,6 +14,7 @@ const nav = computed(() => [
   { path: '/dashboard', label: t('nav.dashboard'), icon: '📊' },
   { path: '/tasks', label: t('nav.tasks'), icon: '✅' },
   { path: '/ai-coach', label: t('nav.aiCoach'), icon: '🤖' },
+  { path: '/categories', label: t('nav.categories'), icon: '🏷️' },
 ])
 
 function logout() {

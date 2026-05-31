@@ -3,6 +3,9 @@ spring:
     name: zhirenwu-task-manager
   profiles:
     active: ${SPRING_PROFILES_ACTIVE:dev}
+  jackson:
+    serialization:
+      write-dates-as-timestamps: false
   security:
     filter:
       # SSE 异步分派时不再重复走 Security 过滤器，避免 Access Denied

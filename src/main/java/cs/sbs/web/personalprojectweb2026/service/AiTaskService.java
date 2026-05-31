@@ -7,6 +7,7 @@ import cs.sbs.web.personalprojectweb2026.domain.entity.PromptTemplate;
 import cs.sbs.web.personalprojectweb2026.domain.entity.Task;
 import cs.sbs.web.personalprojectweb2026.domain.enums.PromptType;
 import cs.sbs.web.personalprojectweb2026.domain.enums.TaskPriority;
+import cs.sbs.web.personalprojectweb2026.domain.enums.TaskStatus;
 import cs.sbs.web.personalprojectweb2026.dto.ai.AiDecomposeRequest;
 import cs.sbs.web.personalprojectweb2026.dto.ai.SubTaskSuggestion;
 import cs.sbs.web.personalprojectweb2026.dto.task.TaskResponse;
@@ -80,7 +81,32 @@ public class AiTaskService {
     public String buildProductivityContext(Long userId) {
         Map<String, Long> stats = taskService.stats(userId);
         return "待办: " + stats.get("todo") + ", 进行中: " + stats.get("inProgress")
-                + ", 已完成: " + stats.get("done");
+                + ", 已完成: " + stats.get("done")
+                + ", 逾期: " + stats.get("overdue") + ", 三日内到期: " + stats.get("dueSoon");
+    }
+
+    public String summarizeParent(Long userId, Long parentId) {
+        Task parent = taskRepository.findByIdAndUserIdAndDeletedFalse(parentId, userId)
+                .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND, "任务不存在"));
+        List<Task> subs = taskRepository.findByUserIdAndParentIdAndDeletedFalse(userId, parentId);
+        StringBuilder subInfo = new StringBuilder();
+        for (Task s : subs) {
+            subInfo.append("- ").append(s.getTitle())
+                    .append(" [").append(s.getStatus()).append("]")
+                    .append(" 优先级:").append(s.getPriority());
+            if (s.getDueDate() != null) {
+                subInfo.append(" 截止:").append(s.getDueDate());
+            }
+            subInfo.append("\n");
+        }
+        long done = subs.stream().filter(t -> t.getStatus() == TaskStatus.DONE).count();
+        PromptTemplate template = promptTemplateService.getActive(PromptType.PRODUCTIVITY_ANALYSIS);
+        String userPrompt = promptTemplateService.renderUserPrompt(template, Map.of(
+                "stats", "子任务总数:" + subs.size() + ", 已完成:" + done,
+                "question", "请总结父任务「" + parent.getTitle() + "」的执行进度。\n子任务清单：\n" + subInfo
+                        + "\n请用 Markdown 输出：进度概览、已完成亮点、未完成风险、下一步建议（200-350字）。"
+        ));
+        return llmService.complete(template.getSystemPrompt(), userPrompt);
     }
 
     private List<SubTaskSuggestion> parseSubtasks(String raw, LocalDate start) {

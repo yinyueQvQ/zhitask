@@ -1,15 +1,23 @@
 <script setup lang="ts">
 import { ref, onMounted, watch, computed } from 'vue'
 import { useTaskStore, type Task } from '@/stores/task'
+import { useToastStore } from '@/stores/toast'
 import { useI18n } from '@/i18n'
+import { marked } from 'marked'
+import DOMPurify from 'dompurify'
+import { isDueSoonDueDate, isOverdueDueDate, normalizeDueDate } from '@/utils/date'
 
 const taskStore = useTaskStore()
+const toast = useToastStore()
 const { t, tPriority, locale } = useI18n()
 const keyword = ref('')
 const statusFilter = ref('')
+const categoryFilter = ref<number | undefined>()
 const decomposeText = ref('')
 const decomposeLoading = ref(false)
 const priorityTip = ref('')
+const parentSummary = ref('')
+const summaryLoading = ref(false)
 const showForm = ref(false)
 const form = ref({
   title: '',
@@ -55,11 +63,61 @@ async function loadParents() {
   viewMode.value = 'parents'
   activeParent.value = null
   subtasks.value = []
+  parentSummary.value = ''
   await taskStore.fetchTasks({
     parentOnly: true,
     size: 50,
     status: statusFilter.value || undefined,
+    categoryId: categoryFilter.value,
   })
+}
+
+async function setCategoryFilter(id: number | undefined) {
+  categoryFilter.value = id
+  if (viewMode.value === 'parents') await loadParents()
+}
+
+function isOverdue(task: Task) {
+  return isOverdueDueDate(task.dueDate, task.status)
+}
+
+function isDueSoon(task: Task) {
+  return isDueSoonDueDate(task.dueDate, task.status)
+}
+
+function formatDueDate(task: Task) {
+  return normalizeDueDate(task.dueDate) ?? ''
+}
+
+function renderMd(text: string) {
+  return DOMPurify.sanitize(marked.parse(text, { async: false }) as string)
+}
+
+async function completeAllSubtasks() {
+  if (!activeParent.value) return
+  try {
+    const count = await taskStore.completeAllSubtasks(activeParent.value.id)
+    toast.success(t('tasks.completeAllSuccess', { count }))
+    const detail = await taskStore.fetchTaskDetail(activeParent.value.id)
+    activeParent.value = detail
+    subtasks.value = detail.subtasks ?? []
+    await taskStore.fetchStats()
+  } catch (e: unknown) {
+    toast.error(e instanceof Error ? e.message : '失败')
+  }
+}
+
+async function summarizeParent() {
+  if (!activeParent.value) return
+  summaryLoading.value = true
+  try {
+    parentSummary.value = await taskStore.summarizeParent(activeParent.value.id)
+    toast.success(t('tasks.aiSummarize'))
+  } catch (e: unknown) {
+    toast.error(e instanceof Error ? e.message : '失败')
+  } finally {
+    summaryLoading.value = false
+  }
 }
 
 async function setStatusFilter(status: string) {
@@ -124,12 +182,13 @@ async function downloadAttachment(fileId: string) {
 async function decompose() {
   decomposeLoading.value = true
   try {
-    const created = await taskStore.aiDecompose(decomposeText.value)
+    const created = await taskStore.aiDecompose(decomposeText.value, categoryFilter.value)
+    toast.success(t('tasks.decomposeSuccess'))
     await loadParents()
     const parent = created[0]
-    if (parent) {
-      await openSubtasks(parent)
-    }
+    if (parent) await openSubtasks(parent)
+  } catch (e: unknown) {
+    toast.error(e instanceof Error ? e.message : '拆解失败')
   } finally {
     decomposeLoading.value = false
   }
@@ -149,7 +208,13 @@ async function toggleDone(task: { id: number; status: string }) {
 }
 
 async function deleteTask(task: Task) {
-  await taskStore.deleteTask(task.id)
+  try {
+    await taskStore.deleteTask(task.id)
+    toast.success(t('common.delete'))
+  } catch (e: unknown) {
+    toast.error(e instanceof Error ? e.message : '删除失败')
+    return
+  }
   if (viewMode.value === 'subtasks' && activeParent.value?.id === task.id) {
     await loadParents()
   } else if (viewMode.value === 'subtasks' && activeParent.value) {
@@ -199,6 +264,10 @@ function onTaskDblClick(task: Task) {
       >
         {{ tab.label }}
       </button>
+      <select v-model="categoryFilter" class="category-select" @change="setCategoryFilter(categoryFilter)">
+        <option :value="undefined">{{ t('tasks.allCategories') }}</option>
+        <option v-for="c in taskStore.categories" :key="c.id" :value="c.id">{{ c.name }}</option>
+      </select>
     </div>
 
     <section v-if="viewMode === 'parents'" class="card ai-box">
@@ -218,8 +287,16 @@ function onTaskDblClick(task: Task) {
         <p class="parent-title">{{ activeParent.title }}</p>
         <p v-if="activeParent.description" class="parent-desc">{{ activeParent.description }}</p>
         <span class="sort-hint">{{ t('tasks.sortedByPriority') }}</span>
+        <div class="subtask-actions">
+          <button class="btn btn-primary sm" :disabled="summaryLoading" @click="summarizeParent">
+            {{ summaryLoading ? t('common.processing') : t('tasks.aiSummarize') }}
+          </button>
+          <button class="btn btn-ghost sm" @click="completeAllSubtasks">{{ t('tasks.completeAll') }}</button>
+        </div>
       </div>
     </nav>
+
+    <div v-if="parentSummary" class="card summary-box md-body" v-html="renderMd(parentSummary)" />
 
     <form v-if="showForm && viewMode === 'parents'" class="card form" @submit.prevent="submitForm">
       <input v-model="form.title" :placeholder="t('tasks.titlePlaceholder')" required />
@@ -253,7 +330,11 @@ function onTaskDblClick(task: Task) {
         v-for="task in displayTasks"
         :key="task.id"
         class="task-item card"
-        :class="{ clickable: viewMode === 'parents' && (task.subtaskCount || task.aiSuggested) }"
+        :class="{
+          clickable: viewMode === 'parents' && (task.subtaskCount || task.aiSuggested),
+          overdue: isOverdue(task),
+          'due-soon': isDueSoon(task),
+        }"
         @dblclick="onTaskDblClick(task)"
       >
         <div class="task-head">
@@ -272,7 +353,9 @@ function onTaskDblClick(task: Task) {
             {{ t('tasks.doubleClickHint') }}
           </span>
           <span v-if="task.categoryName">{{ task.categoryName }}</span>
-          <span v-if="task.dueDate">{{ t('tasks.dueDate', { date: task.dueDate }) }}</span>
+          <span v-if="formatDueDate(task)">{{ t('tasks.dueDate', { date: formatDueDate(task) }) }}</span>
+          <span v-if="isOverdue(task)" class="warn-tag">{{ t('tasks.overdueTag') }}</span>
+          <span v-else-if="isDueSoon(task)" class="soon-tag">{{ t('tasks.dueSoonTag') }}</span>
           <span v-if="task.aiSuggested" class="ai-tag">AI</span>
           <button
             v-if="task.attachmentFileId"
@@ -292,6 +375,41 @@ function onTaskDblClick(task: Task) {
 </template>
 
 <style scoped>
+.category-select {
+  margin-left: auto;
+  min-width: 120px;
+}
+
+.subtask-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+}
+
+.summary-box {
+  margin-bottom: 1rem;
+  font-size: 0.9rem;
+}
+
+.task-item.overdue {
+  border-color: var(--danger);
+}
+
+.task-item.due-soon {
+  border-color: var(--warning);
+}
+
+.warn-tag {
+  color: #fca5a5;
+  font-weight: 600;
+}
+
+.soon-tag {
+  color: #fcd34d;
+  font-weight: 600;
+}
+
 .status-tabs {
   display: flex;
   flex-wrap: wrap;

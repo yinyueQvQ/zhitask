@@ -1,6 +1,9 @@
 package cs.sbs.web.personalprojectweb2026.service;
 
+import cs.sbs.web.personalprojectweb2026.common.ErrorCode;
 import cs.sbs.web.personalprojectweb2026.domain.entity.Category;
+import cs.sbs.web.personalprojectweb2026.dto.category.CategoryRequest;
+import cs.sbs.web.personalprojectweb2026.exception.BusinessException;
 import cs.sbs.web.personalprojectweb2026.repository.CategoryRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -16,6 +19,39 @@ public class CategoryService {
 
     public List<Category> listByUser(Long userId) {
         return categoryRepository.findByUserIdOrderByNameAsc(userId);
+    }
+
+    @Transactional
+    public Category create(Long userId, CategoryRequest request) {
+        categoryRepository.findByUserIdOrderByNameAsc(userId).stream()
+                .filter(c -> c.getName().equalsIgnoreCase(request.getName().trim()))
+                .findAny()
+                .ifPresent(c -> {
+                    throw new BusinessException(ErrorCode.BAD_REQUEST, "分类名称已存在");
+                });
+        return categoryRepository.save(Category.builder()
+                .userId(userId)
+                .name(request.getName().trim())
+                .color(request.getColor() != null ? request.getColor() : "#3b82f6")
+                .build());
+    }
+
+    @Transactional
+    public Category update(Long userId, Long id, CategoryRequest request) {
+        Category category = categoryRepository.findByIdAndUserId(id, userId)
+                .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND, "分类不存在"));
+        category.setName(request.getName().trim());
+        if (request.getColor() != null) {
+            category.setColor(request.getColor());
+        }
+        return categoryRepository.save(category);
+    }
+
+    @Transactional
+    public void delete(Long userId, Long id) {
+        Category category = categoryRepository.findByIdAndUserId(id, userId)
+                .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND, "分类不存在"));
+        categoryRepository.delete(category);
     }
 
     @Transactional

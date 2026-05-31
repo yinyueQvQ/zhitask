@@ -31,6 +31,11 @@ const router = createRouter({
           name: 'ai-coach',
           component: () => import('@/views/AiCoachView.vue'),
         },
+        {
+          path: 'categories',
+          name: 'categories',
+          component: () => import('@/views/CategoriesView.vue'),
+        },
       ],
     },
   ],

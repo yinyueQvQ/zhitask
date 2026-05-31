@@ -36,6 +36,7 @@ export const useTaskStore = defineStore('task', () => {
   const tasks = ref<Task[]>([])
   const categories = ref<Category[]>([])
   const stats = ref<Record<string, number>>({})
+  const priorityStats = ref<Record<string, number>>({})
   const loading = ref(false)
   const listParams = ref<Record<string, unknown>>({ parentOnly: true, size: 50 })
 
@@ -67,6 +68,36 @@ export const useTaskStore = defineStore('task', () => {
   async function fetchStats() {
     const { data } = await client.get<ApiResponse<Record<string, number>>>('/tasks/stats/overview')
     stats.value = data.data
+  }
+
+  async function fetchPriorityStats() {
+    const { data } = await client.get<ApiResponse<Record<string, number>>>('/tasks/stats/priority')
+    priorityStats.value = data.data
+  }
+
+  async function createCategory(payload: { name: string; color?: string }) {
+    await client.post('/categories', payload)
+    await fetchCategories()
+  }
+
+  async function updateCategory(id: number, payload: { name: string; color?: string }) {
+    await client.put(`/categories/${id}`, payload)
+    await fetchCategories()
+  }
+
+  async function deleteCategory(id: number) {
+    await client.delete(`/categories/${id}`)
+    await fetchCategories()
+  }
+
+  async function completeAllSubtasks(parentId: number) {
+    const { data } = await client.post<ApiResponse<number>>(`/tasks/parent/${parentId}/complete-all`)
+    return data.data
+  }
+
+  async function summarizeParent(parentId: number) {
+    const { data } = await client.get<ApiResponse<string>>(`/ai/summarize/${parentId}`)
+    return data.data
   }
 
   async function createTask(payload: Partial<Task>) {
@@ -124,11 +155,18 @@ export const useTaskStore = defineStore('task', () => {
     tasks,
     categories,
     stats,
+    priorityStats,
     loading,
     fetchTasks,
     fetchTaskDetail,
     fetchCategories,
     fetchStats,
+    fetchPriorityStats,
+    createCategory,
+    updateCategory,
+    deleteCategory,
+    completeAllSubtasks,
+    summarizeParent,
     createTask,
     updateTask,
     deleteTask,

@@ -2,6 +2,8 @@
 import { watch } from 'vue'
 import { useI18n } from '@/i18n'
 
+import AppToast from '@/components/AppToast.vue'
+
 const { t, locale } = useI18n()
 
 watch(
@@ -15,4 +17,5 @@ watch(
 
 <template>
   <router-view />
+  <AppToast />
 </template>
