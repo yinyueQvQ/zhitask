@@ -53,6 +53,12 @@ export default {
     dueDate: 'Due {{date}}',
     downloadAttachment: 'Download',
     prioritySuggest: 'Priority advice',
+    subtaskCount: '{{count}} subtasks',
+    doubleClickHint: 'Double-click to view subtasks',
+    backToParents: 'Back to parent tasks',
+    subtasksTitle: 'Subtasks',
+    sortedByPriority: 'Sorted by priority (high → low)',
+    noSubtasks: 'No subtasks',
   },
   aiCoach: {
     title: 'AI productivity coach',

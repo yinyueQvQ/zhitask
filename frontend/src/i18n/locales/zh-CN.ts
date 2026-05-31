@@ -53,6 +53,12 @@ export default {
     dueDate: '截止 {{date}}',
     downloadAttachment: '下载附件',
     prioritySuggest: '优先级建议',
+    subtaskCount: '{{count}} 个子任务',
+    doubleClickHint: '双击进入子任务',
+    backToParents: '返回父任务列表',
+    subtasksTitle: '子任务',
+    sortedByPriority: '按优先级从高到低',
+    noSubtasks: '暂无子任务',
   },
   aiCoach: {
     title: 'AI 生产力教练',

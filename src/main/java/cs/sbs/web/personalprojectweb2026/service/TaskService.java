@@ -19,6 +19,7 @@ import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -26,6 +27,13 @@ import java.util.stream.Collectors;
 @Service
 @RequiredArgsConstructor
 public class TaskService {
+
+    private static final Map<TaskPriority, Integer> PRIORITY_ORDER = Map.of(
+            TaskPriority.URGENT, 0,
+            TaskPriority.HIGH, 1,
+            TaskPriority.MEDIUM, 2,
+            TaskPriority.LOW, 3
+    );
 
     private final TaskRepository taskRepository;
     private final CategoryRepository categoryRepository;
@@ -60,8 +68,9 @@ public class TaskService {
         Page<Task> result = taskRepository.search(userId, keyword, status, categoryId, parentOnly,
                 PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "updatedAt")));
         Map<Long, String> categoryNames = loadCategoryNames(userId, result.getContent());
+        boolean countSubtasks = Boolean.TRUE.equals(parentOnly);
         List<TaskResponse> content = result.getContent().stream()
-                .map(t -> toResponse(t, categoryNames))
+                .map(t -> toResponse(t, categoryNames, countSubtasks ? userId : null))
                 .toList();
         return PageResult.<TaskResponse>builder()
                 .content(content)
@@ -106,6 +115,10 @@ public class TaskService {
         Task task = findOwned(userId, id);
         task.setDeleted(true);
         taskRepository.save(task);
+        taskRepository.findByUserIdAndParentIdAndDeletedFalse(userId, id).forEach(child -> {
+            child.setDeleted(true);
+            taskRepository.save(child);
+        });
     }
 
     @Transactional
@@ -171,15 +184,23 @@ public class TaskService {
             List<TaskResponse> subs = taskRepository
                     .findByUserIdAndParentIdAndDeletedFalse(userId, task.getId())
                     .stream()
+                    .sorted(Comparator
+                            .comparing((Task t) -> PRIORITY_ORDER.getOrDefault(t.getPriority(), 99))
+                            .thenComparing(Task::getDueDate, Comparator.nullsLast(Comparator.naturalOrder())))
                     .map(t -> toResponse(t, names))
                     .toList();
             response.setSubtasks(subs);
+            response.setSubtaskCount(subs.size());
         }
         return response;
     }
 
     private TaskResponse toResponse(Task task, Map<Long, String> categoryNames) {
-        return TaskResponse.builder()
+        return toResponse(task, categoryNames, null);
+    }
+
+    private TaskResponse toResponse(Task task, Map<Long, String> categoryNames, Long userIdForSubtaskCount) {
+        TaskResponse response = TaskResponse.builder()
                 .id(task.getId())
                 .parentId(task.getParentId())
                 .categoryId(task.getCategoryId())
@@ -194,6 +215,11 @@ public class TaskService {
                 .createdAt(task.getCreatedAt())
                 .updatedAt(task.getUpdatedAt())
                 .build();
+        if (userIdForSubtaskCount != null && task.getParentId() == null) {
+            response.setSubtaskCount((int) taskRepository.countByUserIdAndParentIdAndDeletedFalse(
+                    userIdForSubtaskCount, task.getId()));
+        }
+        return response;
     }
 
     private Map<Long, String> loadCategoryNames(Long userId, List<Task> tasks) {

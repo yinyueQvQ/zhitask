@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { ref, onMounted, watch } from 'vue'
-import { useTaskStore } from '@/stores/task'
+import { ref, onMounted, watch, computed } from 'vue'
+import { useTaskStore, type Task } from '@/stores/task'
 import { useI18n } from '@/i18n'
 
 const taskStore = useTaskStore()
@@ -21,6 +21,16 @@ const form = ref({
 const pendingFile = ref<File | null>(null)
 const uploadHint = ref('')
 
+/** 父任务列表 | 某父任务的子任务详情 */
+const viewMode = ref<'parents' | 'subtasks'>('parents')
+const activeParent = ref<Task | null>(null)
+const subtasks = ref<Task[]>([])
+const detailLoading = ref(false)
+
+const displayTasks = computed(() =>
+  viewMode.value === 'parents' ? taskStore.tasks : subtasks.value
+)
+
 function resetDecomposeDefault() {
   decomposeText.value = t('tasks.decomposeDefault')
 }
@@ -28,12 +38,34 @@ function resetDecomposeDefault() {
 onMounted(async () => {
   resetDecomposeDefault()
   await taskStore.fetchCategories()
-  await taskStore.fetchTasks({ parentOnly: true })
+  await loadParents()
 })
 
 watch(locale, resetDecomposeDefault)
 
+async function loadParents() {
+  viewMode.value = 'parents'
+  activeParent.value = null
+  subtasks.value = []
+  await taskStore.fetchTasks({ parentOnly: true, size: 50 })
+}
+
+async function openSubtasks(task: Task) {
+  if (!task.subtaskCount && !task.aiSuggested) return
+  detailLoading.value = true
+  priorityTip.value = ''
+  try {
+    const detail = await taskStore.fetchTaskDetail(task.id)
+    activeParent.value = detail
+    subtasks.value = detail.subtasks ?? []
+    viewMode.value = 'subtasks'
+  } finally {
+    detailLoading.value = false
+  }
+}
+
 async function search() {
+  if (viewMode.value === 'subtasks') return
   await taskStore.fetchTasks({ keyword: keyword.value || undefined, parentOnly: true })
 }
 
@@ -59,6 +91,7 @@ async function submitForm() {
   form.value = { title: '', description: '', priority: 'MEDIUM', status: 'TODO' }
   pendingFile.value = null
   uploadHint.value = ''
+  await loadParents()
 }
 
 async function downloadAttachment(fileId: string) {
@@ -68,8 +101,12 @@ async function downloadAttachment(fileId: string) {
 async function decompose() {
   decomposeLoading.value = true
   try {
-    await taskStore.aiDecompose(decomposeText.value)
-    await taskStore.fetchTasks({ parentOnly: true })
+    const created = await taskStore.aiDecompose(decomposeText.value)
+    await loadParents()
+    const parent = created[0]
+    if (parent) {
+      await openSubtasks(parent)
+    }
   } finally {
     decomposeLoading.value = false
   }
@@ -82,6 +119,31 @@ async function suggestPriority(id: number) {
 async function toggleDone(task: { id: number; status: string }) {
   const status = task.status === 'DONE' ? 'TODO' : 'DONE'
   await taskStore.updateTask(task.id, { status } as never)
+  if (viewMode.value === 'subtasks' && activeParent.value) {
+    const detail = await taskStore.fetchTaskDetail(activeParent.value.id)
+    subtasks.value = detail.subtasks ?? []
+  }
+}
+
+async function deleteTask(task: Task) {
+  await taskStore.deleteTask(task.id)
+  if (viewMode.value === 'subtasks' && activeParent.value?.id === task.id) {
+    await loadParents()
+  } else if (viewMode.value === 'subtasks' && activeParent.value) {
+    const detail = await taskStore.fetchTaskDetail(activeParent.value.id)
+    if (!detail.subtasks?.length) {
+      await loadParents()
+    } else {
+      activeParent.value = detail
+      subtasks.value = detail.subtasks
+    }
+  }
+}
+
+function onTaskDblClick(task: Task) {
+  if (viewMode.value === 'parents' && (task.subtaskCount || task.aiSuggested)) {
+    openSubtasks(task)
+  }
 }
 </script>
 
@@ -90,13 +152,20 @@ async function toggleDone(task: { id: number; status: string }) {
     <header class="page-header">
       <h2>{{ t('tasks.title') }}</h2>
       <div class="actions">
-        <input v-model="keyword" :placeholder="t('tasks.searchPlaceholder')" @keyup.enter="search" />
-        <button class="btn btn-ghost" @click="search">{{ t('common.search') }}</button>
+        <input
+          v-model="keyword"
+          :placeholder="t('tasks.searchPlaceholder')"
+          :disabled="viewMode === 'subtasks'"
+          @keyup.enter="search"
+        />
+        <button class="btn btn-ghost" :disabled="viewMode === 'subtasks'" @click="search">
+          {{ t('common.search') }}
+        </button>
         <button class="btn btn-primary" @click="showForm = !showForm">{{ t('tasks.create') }}</button>
       </div>
     </header>
 
-    <section class="card ai-box">
+    <section v-if="viewMode === 'parents'" class="card ai-box">
       <h3>{{ t('tasks.aiDecompose') }}</h3>
       <textarea v-model="decomposeText" rows="3" :placeholder="t('tasks.decomposePlaceholder')" />
       <button class="btn btn-primary" :disabled="decomposeLoading" @click="decompose">
@@ -104,7 +173,19 @@ async function toggleDone(task: { id: number; status: string }) {
       </button>
     </section>
 
-    <form v-if="showForm" class="card form" @submit.prevent="submitForm">
+    <nav v-if="viewMode === 'subtasks' && activeParent" class="breadcrumb card">
+      <button class="btn btn-ghost sm" type="button" @click="loadParents">
+        ← {{ t('tasks.backToParents') }}
+      </button>
+      <div class="breadcrumb-body">
+        <h3>{{ t('tasks.subtasksTitle') }}</h3>
+        <p class="parent-title">{{ activeParent.title }}</p>
+        <p v-if="activeParent.description" class="parent-desc">{{ activeParent.description }}</p>
+        <span class="sort-hint">{{ t('tasks.sortedByPriority') }}</span>
+      </div>
+    </nav>
+
+    <form v-if="showForm && viewMode === 'parents'" class="card form" @submit.prevent="submitForm">
       <input v-model="form.title" :placeholder="t('tasks.titlePlaceholder')" required />
       <textarea v-model="form.description" :placeholder="t('tasks.descPlaceholder')" rows="2" />
       <select v-model="form.priority">
@@ -127,11 +208,20 @@ async function toggleDone(task: { id: number; status: string }) {
 
     <p v-if="priorityTip" class="priority-tip card">{{ priorityTip }}</p>
 
-    <div v-if="taskStore.loading" class="loading">{{ t('common.loading') }}</div>
+    <div v-if="taskStore.loading || detailLoading" class="loading">{{ t('common.loading') }}</div>
+    <div v-else-if="!displayTasks.length" class="loading">
+      {{ viewMode === 'subtasks' ? t('tasks.noSubtasks') : t('dashboard.empty') }}
+    </div>
     <div v-else class="task-list">
-      <article v-for="task in taskStore.tasks" :key="task.id" class="task-item card">
+      <article
+        v-for="task in displayTasks"
+        :key="task.id"
+        class="task-item card"
+        :class="{ clickable: viewMode === 'parents' && (task.subtaskCount || task.aiSuggested) }"
+        @dblclick="onTaskDblClick(task)"
+      >
         <div class="task-head">
-          <label>
+          <label @dblclick.stop>
             <input type="checkbox" :checked="task.status === 'DONE'" @change="toggleDone(task)" />
             <strong>{{ task.title }}</strong>
           </label>
@@ -139,18 +229,26 @@ async function toggleDone(task: { id: number; status: string }) {
         </div>
         <p v-if="task.description" class="desc">{{ task.description }}</p>
         <div class="task-foot">
+          <span v-if="viewMode === 'parents' && task.subtaskCount" class="subtask-badge">
+            {{ t('tasks.subtaskCount', { count: task.subtaskCount }) }}
+          </span>
+          <span v-if="viewMode === 'parents' && (task.subtaskCount || task.aiSuggested)" class="hint-text">
+            {{ t('tasks.doubleClickHint') }}
+          </span>
           <span v-if="task.categoryName">{{ task.categoryName }}</span>
           <span v-if="task.dueDate">{{ t('tasks.dueDate', { date: task.dueDate }) }}</span>
           <span v-if="task.aiSuggested" class="ai-tag">AI</span>
           <button
             v-if="task.attachmentFileId"
             class="btn btn-ghost sm"
-            @click="downloadAttachment(task.attachmentFileId!)"
+            @click.stop="downloadAttachment(task.attachmentFileId!)"
           >
             {{ t('tasks.downloadAttachment') }}
           </button>
-          <button class="btn btn-ghost sm" @click="suggestPriority(task.id)">{{ t('tasks.prioritySuggest') }}</button>
-          <button class="btn btn-ghost sm" @click="taskStore.deleteTask(task.id)">{{ t('common.delete') }}</button>
+          <button class="btn btn-ghost sm" @click.stop="suggestPriority(task.id)">
+            {{ t('tasks.prioritySuggest') }}
+          </button>
+          <button class="btn btn-ghost sm" @click.stop="deleteTask(task)">{{ t('common.delete') }}</button>
         </div>
       </article>
     </div>
@@ -185,6 +283,33 @@ async function toggleDone(task: { id: number; status: string }) {
   margin-bottom: 0.5rem;
 }
 
+.breadcrumb {
+  margin-bottom: 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.breadcrumb-body h3 {
+  margin-bottom: 0.25rem;
+}
+
+.parent-title {
+  font-weight: 600;
+  font-size: 1rem;
+}
+
+.parent-desc {
+  color: var(--muted);
+  font-size: 0.9rem;
+  margin: 0.25rem 0;
+}
+
+.sort-hint {
+  font-size: 0.8rem;
+  color: var(--primary);
+}
+
 .form {
   display: grid;
   gap: 0.5rem;
@@ -197,6 +322,14 @@ async function toggleDone(task: { id: number; status: string }) {
   gap: 0.75rem;
 }
 
+.task-item.clickable {
+  cursor: pointer;
+}
+
+.task-item.clickable:hover {
+  border-color: var(--primary);
+}
+
 .task-head {
   display: flex;
   justify-content: space-between;
@@ -207,6 +340,7 @@ async function toggleDone(task: { id: number; status: string }) {
   color: var(--muted);
   font-size: 0.9rem;
   margin: 0.35rem 0;
+  white-space: pre-wrap;
 }
 
 .task-foot {
@@ -216,6 +350,18 @@ async function toggleDone(task: { id: number; status: string }) {
   align-items: center;
   font-size: 0.8rem;
   color: var(--muted);
+}
+
+.subtask-badge {
+  background: #1e3a5f;
+  color: #93c5fd;
+  padding: 0.1rem 0.5rem;
+  border-radius: 4px;
+}
+
+.hint-text {
+  color: var(--primary);
+  font-size: 0.75rem;
 }
 
 .ai-tag {
@@ -233,6 +379,7 @@ async function toggleDone(task: { id: number; status: string }) {
 .priority-tip {
   margin-bottom: 1rem;
   font-size: 0.9rem;
+  white-space: pre-wrap;
 }
 
 .loading {

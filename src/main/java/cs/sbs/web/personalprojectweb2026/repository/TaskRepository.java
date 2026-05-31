@@ -35,6 +35,8 @@ public interface TaskRepository extends JpaRepository<Task, Long> {
 
     List<Task> findByUserIdAndParentIdAndDeletedFalse(Long userId, Long parentId);
 
+    long countByUserIdAndParentIdAndDeletedFalse(Long userId, Long parentId);
+
     long countByUserIdAndStatusAndDeletedFalse(Long userId, TaskStatus status);
 
     @Query("SELECT COUNT(t) FROM Task t WHERE t.userId = :userId AND t.deleted = false AND t.updatedAt >= :since")

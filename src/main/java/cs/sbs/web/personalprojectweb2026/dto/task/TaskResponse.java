@@ -27,4 +27,6 @@ public class TaskResponse {
     private Instant createdAt;
     private Instant updatedAt;
     private List<TaskResponse> subtasks;
+    /** 子任务数量（仅父任务列表时有值） */
+    private Integer subtaskCount;
 }

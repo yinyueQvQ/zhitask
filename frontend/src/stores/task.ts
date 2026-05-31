@@ -15,6 +15,7 @@ export interface Task {
   aiSuggested?: boolean
   attachmentFileId?: string
   subtasks?: Task[]
+  subtaskCount?: number
 }
 
 export interface PageResult<T> {
@@ -36,15 +37,26 @@ export const useTaskStore = defineStore('task', () => {
   const categories = ref<Category[]>([])
   const stats = ref<Record<string, number>>({})
   const loading = ref(false)
+  const listParams = ref<Record<string, unknown>>({ parentOnly: true, size: 50 })
 
   async function fetchTasks(params: Record<string, unknown> = {}) {
+    if (Object.keys(params).length > 0) {
+      listParams.value = { ...listParams.value, ...params }
+    }
     loading.value = true
     try {
-      const { data } = await client.get<ApiResponse<PageResult<Task>>>('/tasks', { params })
+      const { data } = await client.get<ApiResponse<PageResult<Task>>>('/tasks', {
+        params: listParams.value,
+      })
       tasks.value = data.data.content
     } finally {
       loading.value = false
     }
+  }
+
+  async function fetchTaskDetail(id: number) {
+    const { data } = await client.get<ApiResponse<Task>>(`/tasks/${id}`)
+    return data.data
   }
 
   async function fetchCategories() {
@@ -114,6 +126,7 @@ export const useTaskStore = defineStore('task', () => {
     stats,
     loading,
     fetchTasks,
+    fetchTaskDetail,
     fetchCategories,
     fetchStats,
     createTask,
